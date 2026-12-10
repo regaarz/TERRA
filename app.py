@@ -2581,7 +2581,7 @@ def page_kontrol(cfg):
 
 # Kontak teknisi: GANTI nomor di bawah (atau set variabel lingkungan TANIHEMAT_TEKNISI_NAMA / TANIHEMAT_TEKNISI_NOMOR).
 NAMA_TEKNISI = os.environ.get("TANIHEMAT_TEKNISI_NAMA", "Teknisi Terra")
-NOMOR_TEKNISI = os.environ.get("TANIHEMAT_TEKNISI_NOMOR", "08xx-xxxx-xxxx")
+NOMOR_TEKNISI = os.environ.get("TANIHEMAT_TEKNISI_NOMOR", "0821-2656-5892")
 
 
 def _kartu_teknisi():
