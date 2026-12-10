@@ -1,0 +1,7 @@
+streamlit>=1.36
+streamlit-option-menu
+paho-mqtt>=2.0
+pandas
+plotly
+joblib
+scikit-learn==1.6.1
