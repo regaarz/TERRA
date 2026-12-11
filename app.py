@@ -883,6 +883,10 @@ html, body, [class*="css"], .stMarkdown, button, input, textarea{
 .kt-baris b{ color:var(--g-dark); font-size:14px; letter-spacing:.02em; }
 .kt-ik{ font-size:26px; line-height:1.2; }
 .kt-teks{ font-size:16.5px; line-height:1.7; color:var(--ink); }
+.v-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(var(--min,230px),1fr)); gap:16px; align-items:stretch; margin:6px 0 10px; }
+.v-grid > .v-card, .v-grid > .v-stat{ height:auto; }
+.v-stat{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+[data-testid="stHeaderActionElements"], .v-card h3 a, .v-section-title a{ display:none !important; }
 .t-philo{ background:linear-gradient(135deg,#F0F7D9,#FFFFFF); border:1px solid var(--line); border-left:6px solid var(--g);
   border-radius:16px; padding:22px 26px; margin:4px 0 6px; }
 .t-philo-q{ font-size:19px; font-weight:700; font-style:italic; color:var(--g-dark); line-height:1.5; }
@@ -968,6 +972,10 @@ label[data-baseweb="checkbox"]:has(input[aria-checked="true"]) > div:first-child
 label[data-baseweb="checkbox"]:has(input[aria-checked="false"]) > div:first-child{ background:#D9482B !important; }
 
 /* Tombol bulat ON/OFF (Kontrol): merah = mati, hijau = nyala */
+.tb-sub{ text-align:center; font-weight:700; font-size:13px; color:#4F7A0A; margin:18px 0 6px; letter-spacing:.02em; }
+[class*="st-key-tb_on_"], [class*="st-key-tb_off_"], .st-key-w_btn_kipas_simpan{ display:flex !important; justify-content:center !important; width:100% !important; }
+[class*="st-key-tb_on_"] [data-testid="stButton"], [class*="st-key-tb_off_"] [data-testid="stButton"], .st-key-w_btn_kipas_simpan [data-testid="stButton"]{ width:auto !important; display:flex !important; justify-content:center !important; margin:0 auto !important; }
+.st-key-w_btn_kipas_simpan button{ min-width:230px; }
 .tb-label{ text-align:center; font-weight:700; font-size:14.5px; color:#1F2D12; margin:4px 0 8px; }
 .tb-ket{ text-align:center; font-size:12.5px; color:#76805F; margin-top:6px; }
 .element-container:has(.tbm) + .element-container,
@@ -1075,8 +1083,14 @@ def card(icon, title, text, soft=False):
             f"<h3>{title}</h3><p>{text}</p></div>")
 
 
+def grid(isi, min_lebar=230):
+    """Deretan kartu dalam grid CSS: tinggi sama, rapi, dan turun baris otomatis di layar sempit."""
+    st.markdown(f"<div class='v-grid' style='--min:{min_lebar}px'>" + "".join(isi) + "</div>", unsafe_allow_html=True)
+
+
 def stat(value, label, icon, warna=None):
-    gaya = f" style='color:{warna}'" if warna else ""
+    css_ = ("font-size:19px;" if len(str(value)) > 11 else "") + (f"color:{warna};" if warna else "")
+    gaya = f" style='{css_}'" if css_ else ""
     return f"<div class='v-stat'><div style='font-size:21px;'>{icon}</div><b{gaya}>{value}</b><span>{label}</span></div>"
 
 
@@ -1189,50 +1203,48 @@ def page_home():
         unsafe_allow_html=True)
 
     section_title(f"Mengapa {NAMA_APP}?", "Air makin sulit didapat, sementara petani kecil sering menyiram berdasarkan perkiraan.")
-    c1, c2, c3 = st.columns(3, gap="medium")
-    c1.markdown(card("🌾", "Ketahanan pangan",
-                     "Kekeringan menurunkan hasil panen. Petani kecil paling rentan karena tidak punya sistem irigasi "
-                     "yang terukur."), unsafe_allow_html=True)
-    c2.markdown(card("💧", "Air terbuang",
-                     "Menyiram tanpa mengukur membuat air terbuang saat tanah sudah cukup basah, atau terlambat saat "
-                     "tanaman sudah layu."), unsafe_allow_html=True)
-    c3.markdown(card("🔧", "Alat terjangkau",
-                     "Memakai ESP32 dan sensor murah. Keputusan diambil model di komputer atau server, bukan di "
-                     "perangkat mahal."), unsafe_allow_html=True)
+    grid([
+        card("🌾", "Ketahanan pangan",
+             "Kekeringan menurunkan hasil panen. Petani kecil paling rentan karena tidak punya sistem irigasi "
+             "yang terukur."),
+        card("💧", "Air terbuang",
+             "Menyiram tanpa mengukur membuat air terbuang saat tanah sudah cukup basah, atau terlambat saat "
+             "tanaman sudah layu."),
+        card("🔧", "Alat terjangkau",
+             "Memakai ESP32 dan sensor murah. Keputusan diambil model di komputer atau server, bukan di "
+             "perangkat mahal.")])
 
     section_title("Cara kerja", "Empat tahap dari tanah sampai penjelasan untuk petani.")
-    s1, s2, s3, s4 = st.columns(4, gap="medium")
-    s1.markdown(card("📟", "1 · Sensor membaca",
-                     "ESP32 membaca kelembapan tanah (kapasitif) dan suhu serta kelembapan udara (DHT11), lalu "
-                     "mengirimnya lewat MQTT.", True), unsafe_allow_html=True)
-    s2.markdown(card("🧠", "2 · Model memutuskan",
-                     "Streamlit menghitung VPD, memprediksi satu dari empat kelas, dan menolak memberi label "
-                     "bila keyakinan di bawah 60%.", True), unsafe_allow_html=True)
-    s3.markdown(card("🚰", "3 · Pompa dan kipas dikendalikan",
-                     "Perintah <code>pwm</code> dan <code>durasi</code> pompa dikirim ke ESP32 lewat MQTT. Kipas menyala "
-                     "otomatis menurut batas suhu min/maks, atau lewat tombol manual.", True), unsafe_allow_html=True)
-    s4.markdown(card("🤖", "4 · Asisten menjelaskan",
-                     "Hasil prediksi diterjemahkan LLM menjadi bahasa sederhana untuk petani dan bisa ditanyakan lewat chat. "
-                     "Fitur ini opsional dan tidak menggerakkan pompa.", True), unsafe_allow_html=True)
+    grid([
+        card("📟", "1 · Sensor membaca",
+             "ESP32 membaca kelembapan tanah (kapasitif) dan suhu serta kelembapan udara (DHT11), lalu "
+             "mengirimnya lewat MQTT.", True),
+        card("🧠", "2 · Model memutuskan",
+             "Streamlit menghitung VPD, memprediksi satu dari empat kelas tanah (dan kelas suhu), lalu menolak memberi "
+             "label bila keyakinan di bawah 60%.", True),
+        card("🚰", "3 · Pompa dan kipas dikendalikan",
+             "Perintah <code>pwm</code> dan <code>durasi</code> pompa dikirim ke ESP32 lewat MQTT. Kipas menyala "
+             "mengikuti prediksi suhu model, batas suhu min/maks, atau tombol manual.", True),
+        card("🤖", "4 · Asisten menjelaskan",
+             "Hasil prediksi diterjemahkan LLM menjadi bahasa sederhana untuk petani dan bisa ditanyakan lewat chat. "
+             "Fitur ini opsional dan tidak menggerakkan pompa.", True)])
 
     section_title("Fitur aplikasi", "Empat halaman yang bisa langsung dipakai.")
-    f1, f2, f3, f4 = st.columns(4, gap="medium")
-    f1.markdown(card("📊", "Monitoring", "Data sensor terbaru, status koneksi, prediksi, penjelasan sederhana, dan grafik riwayat."),
-                unsafe_allow_html=True)
-    f2.markdown(card("🎛️", "Kontrol", "Tombol ON/OFF kipas dan pompa, batas suhu, serta kekuatan dan lama penyiraman manual."),
-                unsafe_allow_html=True)
-    f3.markdown(card("💬", "Asisten", "Tanya kondisi kebun dengan bahasa biasa. Tetap bisa dipakai walau data sensor belum ada."),
-                unsafe_allow_html=True)
-    f4.markdown(card("📘", "QnA", "Panduan untuk petani, cara mengatasi masalah umum, dan nomor teknisi."),
-                unsafe_allow_html=True)
+    grid([
+        card("📊", "Monitoring", "Data sensor terbaru, status koneksi, prediksi, penjelasan sederhana, dan grafik riwayat."),
+        card("🎛️", "Kontrol", "Tombol ON/OFF kipas dan pompa, batas suhu, serta kekuatan dan lama penyiraman manual."),
+        card("💬", "Asisten", "Tanya kondisi kebun dengan bahasa biasa. Tetap bisa dipakai walau data sensor belum ada."),
+        card("📘", "QnA", "Panduan untuk petani, cara mengatasi masalah umum, dan nomor teknisi.")])
 
     section_title("Di balik layar")
-    k1, k2, k3, k4 = st.columns(4, gap="medium")
-    nama_model = bundle["info"]["model"] if bundle else "Tabel acuan"
-    k1.markdown(stat("4 kelas", "Sangat Kering · Agak Kering · Cukup · Terlalu Basah", "🏷️"), unsafe_allow_html=True)
-    k2.markdown(stat(nama_model, "model klasifikasi saat ini" if bundle else "model ML belum dilatih", "🌲"), unsafe_allow_html=True)
-    k3.markdown(stat(f"{core.CONFIDENCE_THRESHOLD:.2f}", "ambang keyakinan “tidak yakin”", "🎯"), unsafe_allow_html=True)
-    k4.markdown(stat(f"{core.COOLDOWN_S // 60} menit", "masa resap antar penyiraman", "⏱️"), unsafe_allow_html=True)
+    nama_model = bundle["info"]["model"].replace(" + suhu", "") if bundle else "Tabel acuan"
+    punya_suhu = bool(bundle and bundle.get("suhu"))
+    grid([
+        stat("4 kelas", "Sangat Kering · Agak Kering · Cukup · Terlalu Basah", "🏷️"),
+        stat(nama_model, ("model klasifikasi + prediksi suhu" if punya_suhu else "model klasifikasi saat ini") if bundle
+             else "model ML belum dilatih", "🌲"),
+        stat(f"{core.CONFIDENCE_THRESHOLD:.2f}", "ambang keyakinan “tidak yakin”", "🎯"),
+        stat(f"{core.COOLDOWN_S // 60} menit", "masa resap antar penyiraman", "⏱️")])
 
     section_title("Batasan yang jujur")
     callout("warn",
@@ -2372,6 +2384,17 @@ def _kirim_kipas(cfg, nama):
     return ok, pesan
 
 
+def _cb_batas(cfg):
+    """Nilai suhu min/maks diubah di kartu Mode otomatis -> langsung dikirim ke ESP32 bila valid."""
+    ss = st.session_state
+    lo, hi = float(_nilai("kipas_min", 26.0)), float(_nilai("kipas_max", 29.0))
+    _, err = core.kipas_payload("auto", lo, hi)
+    if err:
+        ss["_hasil_kipas"] = (False, err)
+        return
+    ss["_hasil_kipas"] = _kirim_kipas(cfg, "Batas suhu dikirim")
+
+
 def _cb_kipas_model(cfg):
     """Tombol 'Kipas ikut model AI' dimatikan -> kembalikan kipas ke mode otomatis (batas suhu) di ESP32."""
     ss = st.session_state
@@ -2449,6 +2472,40 @@ def _ctrl_kipas(cfg):
     with a:
         tombol_bulat("Mode otomatis", "w_kipas_auto", _cb_kipas, (cfg, "Mode kipas diubah"),
                      disabled=ikut, ket="ikut batas suhu")
+        aktif_batas = bool(ss.get("w_kipas_auto")) and not ikut
+        st.markdown("<div class='tb-sub'>Batas suhu mode otomatis</div>", unsafe_allow_html=True)
+        x, y = st.columns(2, gap="small")
+        smin = keep(x.number_input, "kipas_min", 26.0, "Suhu min (kipas mati) °C", min_value=core.SUHU_BATAS[0],
+                    max_value=core.SUHU_BATAS[1], step=0.5, format="%.1f", on_change=_cb_batas, args=(cfg,),
+                    disabled=not aktif_batas)
+        smax = keep(y.number_input, "kipas_max", 29.0, "Suhu maks (kipas nyala) °C", min_value=core.SUHU_BATAS[0],
+                    max_value=core.SUHU_BATAS[1], step=0.5, format="%.1f", on_change=_cb_batas, args=(cfg,),
+                    disabled=not aktif_batas)
+        _, err_k = core.kipas_payload("auto", smin, smax)
+        if not aktif_batas:
+            st.markdown("<div class='tb-ket'>Nyalakan Mode otomatis (dan matikan Kipas ikut model AI) untuk mengubah batas.</div>",
+                        unsafe_allow_html=True)
+        elif err_k:
+            callout("danger", err_k)
+        else:
+            tersimpan = None
+            if s and "suhu_min" in s and "suhu_max" in s:
+                try:
+                    tersimpan = (float(s["suhu_min"]), float(s["suhu_max"]))
+                except (TypeError, ValueError):
+                    tersimpan = None
+            if tersimpan is None:
+                st.markdown(f"<div class='tb-ket'>Kipas <b>nyala</b> di ≥ {smax:.1f} °C dan <b>mati</b> di ≤ {smin:.1f} °C. "
+                            "Nilai dikirim otomatis setelah diubah.</div>", unsafe_allow_html=True)
+            elif abs(tersimpan[0] - smin) < 0.05 and abs(tersimpan[1] - smax) < 0.05:
+                st.markdown(f"<div class='tb-ket'>✅ ESP32 memakai batas {tersimpan[0]:.1f} / {tersimpan[1]:.1f} °C</div>",
+                            unsafe_allow_html=True)
+            else:
+                st.markdown(f"<div class='tb-ket'>⏳ ESP32 masih memakai {tersimpan[0]:.1f} / {tersimpan[1]:.1f} °C. "
+                            "Tekan tombol kirim ulang.</div>", unsafe_allow_html=True)
+        st.markdown("<div class='tbs'></div>", unsafe_allow_html=True)
+        if st.button("📤 Kirim ulang batas suhu", key="w_btn_kipas_simpan", disabled=bool(err_k) or not aktif_batas):
+            ss["_hasil_kipas"] = _kirim_kipas(cfg, "Batas suhu dikirim")
     with b:
         tombol_bulat("Kipas (manual)", "w_kipas_on", _cb_kipas, (cfg, "Kipas manual diubah"),
                      disabled=ikut or bool(ss.get("w_kipas_auto")),
@@ -2526,22 +2583,9 @@ def page_kontrol(cfg):
     # ---------------- Kipas ----------------
     section_title("Kipas (kontrol suhu)", "Mode otomatis: ESP32 menyalakan kipas saat suhu ≥ batas maks dan mematikannya saat "
                                           "suhu ≤ batas min. Matikan mode otomatis untuk menyalakan/mematikan kipas manual.")
-    a, b, c = st.columns([1, 1, 1.2], gap="medium")
-    smin = keep(a.number_input, "kipas_min", 26.0, "Suhu min (kipas mati) °C", min_value=core.SUHU_BATAS[0], max_value=core.SUHU_BATAS[1], step=0.5, format="%.1f")
-    smax = keep(b.number_input, "kipas_max", 29.0, "Suhu maks (kipas nyala) °C", min_value=core.SUHU_BATAS[0], max_value=core.SUHU_BATAS[1], step=0.5, format="%.1f")
-    _, err_k = core.kipas_payload("auto", smin, smax)
-    if err_k:
-        c.markdown(f"<div class='v-callout danger' style='margin-top:28px'>{err_k}</div>", unsafe_allow_html=True)
-    else:
-        c.markdown(f"<div class='v-callout info' style='margin-top:28px'>Kipas <b>nyala</b> di ≥ {smax:.1f} °C dan "
-                   f"<b>mati</b> di ≤ {smin:.1f} °C.</div>", unsafe_allow_html=True)
-    _penjelasan_suhu_kipas(smin, smax)
     with kotak():
         auto_refresh(_ctrl_kipas, cfg)
-        st.markdown("<div class='tbs'></div>", unsafe_allow_html=True)
-        if st.button("💾 Simpan & kirim batas suhu", key="w_btn_kipas_simpan", disabled=bool(err_k), type="primary"):
-            ok, pesan = _kirim_kipas(cfg, "Batas suhu dikirim")
-            hasil_aksi(ok, pesan)
+    _penjelasan_suhu_kipas(_nilai("kipas_min", 26.0), _nilai("kipas_max", 29.0))
     st.caption("Perintah kipas dikirim sebagai pesan retained, jadi ESP32 menerimanya juga setelah restart.")
 
     # ---------------- Pompa ----------------
@@ -2581,7 +2625,7 @@ def page_kontrol(cfg):
 
 # Kontak teknisi: GANTI nomor di bawah (atau set variabel lingkungan TANIHEMAT_TEKNISI_NAMA / TANIHEMAT_TEKNISI_NOMOR).
 NAMA_TEKNISI = os.environ.get("TANIHEMAT_TEKNISI_NAMA", "Teknisi Terra")
-NOMOR_TEKNISI = os.environ.get("TANIHEMAT_TEKNISI_NOMOR", "0821-2656-5892")
+NOMOR_TEKNISI = os.environ.get("TANIHEMAT_TEKNISI_NOMOR", "08xx-xxxx-xxxx")
 
 
 def _kartu_teknisi():
